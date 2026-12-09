@@ -149,6 +149,10 @@ test('3. integration: :::callout shortcut + Insert menu + register hook + export
 test('4. the seed « Home » entry imports its callouts into the WYSIWYG editor', async ({ page }) => {
   await signIn(page);
   const editor = await openEntry(page, /home/i);
+  // The preview pane is disabled via `editor.preview: false` in config.yml: no preview
+  // toggle in the pane header, and a single editor pane (the preview would be an iframe)
+  await expect(page.getByRole('button', { name: 'Preview', exact: true })).toHaveCount(0);
+  await expect(page.locator('[data-lexical-editor]')).toHaveCount(1);
   await expect(editor.locator('aside.callout--info')).toBeVisible();
   await expect(editor.locator('aside.callout--warning')).toBeVisible();
   await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');

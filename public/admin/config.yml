@@ -4,6 +4,11 @@ backend:
 media_folder: static/media
 public_folder: /media
 
+# No preview pane in the editor: the front page of this demo already renders the
+# entries headlessly, so the in-editor preview sidebar would be redundant.
+editor:
+  preview: false
+
 collections:
   - name: pages
     label: Pages

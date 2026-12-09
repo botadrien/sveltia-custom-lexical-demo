@@ -58,6 +58,13 @@ env -u CI npx playwright test                      # E2E on the local preview
 BASE_URL=https://botadrien.github.io/sveltia-custom-lexical-demo npx playwright test   # E2E prod
 ```
 
+## Note on the editor preview
+
+The in-editor preview pane is disabled with `editor.preview: false` in
+`public/admin/config.yml` — a stock Sveltia CMS option, no fork change needed. The front
+page of this demo already renders the entries headlessly, so the sidebar would be
+redundant. Covered by E2E test 4.
+
 ## Note on OPFS
 
 All demos on `botadrien.github.io` share one origin, hence one OPFS `sveltia-cms-test`
