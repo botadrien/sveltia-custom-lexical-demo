@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: 22
 
-      # The sveltia-cms fork is built from the feat/register-lexical-node-on-editor-init
+      # The sveltia-cms fork is built from the feat/register-editor-component
       # branch (which depends on the sveltia-ui fork feat/expose-lexical-editor, built and
       # overlaid by build-vendor.sh) → vendor/sveltia-cms.tgz; the fork lockfile requires
       # pnpm 12
