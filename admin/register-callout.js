@@ -26,13 +26,6 @@ import {
   registerCalloutEditor,
 } from '../src/lexical/index.js';
 
-const escapeHtml = (text) =>
-  text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-
 export function registerCallout(CMS) {
   CMS.registerLexicalNode({
     id: 'callout',
@@ -46,9 +39,6 @@ export function registerCallout(CMS) {
     },
     transformer: CALLOUT_TRANSFORMER,
     createMarkdown: () => ':::callout info\n\nCallout text\n:::',
-    pattern: /^:::callout(?: (?<variant>info|warning|tip))?\n(?<body>[\s\S]*?)\n:::$/gm,
-    toPreview: ({ variant, body }) =>
-      `<aside class="callout callout--${variant ?? 'info'}"><p>${escapeHtml(body ?? '')}</p></aside>`,
     register: registerCalloutEditor,
   });
 }

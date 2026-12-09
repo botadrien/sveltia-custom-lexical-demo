@@ -9,13 +9,14 @@ import { expect, test } from '@playwright/test';
  *   `:::callout` Markdown shortcut → Markdown export → save → OPFS persistence →
  *   re-import on reload; plus the `register(editor)` hook (callout counter badge), wired
  *   through the sveltia-ui fork's onEditorInit prop.
- *   sveltia-ui fork — standalone TextEditor mounted with `extensions` + `onEditorInit`.
- *
  * - Test 1: front page renders the seed callouts (headless Lexical, same node).
  * - Test 2: smoke sign-in test-repo + entry list.
  * - Test 3: full integration scenario on the « Plain » entry (plain Markdown seed: opening
  *   the editor runs no custom transformer, so each path is tested in isolation).
- * - Test 4: standalone TextEditor page (extensions + onEditorInit props).
+ * - Test 4: the seed « Home » entry imports its callouts into the WYSIWYG editor.
+ * - Test 5: regression — an OPFS repository already used by another demo on this origin
+ *   must not leak its entries.
+ * - Test 6: dark mode — the callout text keeps a WCAG AA contrast ratio in the editor.
  */
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:4173/sveltia-custom-lexical-demo').replace(
@@ -147,27 +148,7 @@ test('4. the seed « Home » entry imports its callouts into the WYSIWYG editor'
   await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');
 });
 
-test('5. standalone TextEditor: extensions + onEditorInit props of the sveltia-ui fork', async ({
-  page,
-}) => {
-  await go(page, 'standalone.html');
-  const editor = page.locator('[data-lexical-editor]').first();
-  await expect(editor).toBeVisible({ timeout: 60_000 });
-
-  // The :::callout Markdown shortcut works: registered through onEditorInit on the
-  // editor built with extensions={[CALLOUT_EXTENSION]}
-  await editor.click();
-  await page.keyboard.press('Control+End');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type(':::callout tip');
-  await page.keyboard.press('Enter');
-  await expect(editor.locator('aside.callout--tip')).toBeVisible();
-
-  // The live Markdown output (also via onEditorInit) round-trips the callout
-  await expect(page.locator('#md-out')).toContainText(':::callout tip');
-});
-
-test('6. regression: an OPFS repository already used by another demo on this origin does not leak its entries', async ({
+test('5. regression: an OPFS repository already used by another demo on this origin does not leak its entries', async ({
   page,
 }) => {
   // Simulate a browser that already ran the DSFR demo on botadrien.github.io: the OPFS
@@ -188,4 +169,29 @@ test('6. regression: an OPFS repository already used by another demo on this ori
   await expect(page.getByRole('row', { name: /plain/i })).toBeVisible();
   // …and the other demo's entry is not
   await expect(page.getByRole('row', { name: /accueil/i })).toHaveCount(0);
+});
+
+test('6. dark mode: the callout text keeps enough contrast in the editor', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await signIn(page);
+  const editor = await openEntry(page, /home/i);
+  const callout = editor.locator('aside.callout--info').first();
+  await expect(callout).toBeVisible();
+
+  const { color, backgroundColor } = await callout.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { color: cs.color, backgroundColor: cs.backgroundColor };
+  });
+  const parse = (c) => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const luminance = ([r, g, b]) => {
+    const f = (v) => {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+  };
+  const [l1, l2] = [luminance(parse(color)), luminance(parse(backgroundColor))];
+  const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  // WCAG AA requires a contrast ratio of at least 4.5:1 for normal text
+  expect(ratio).toBeGreaterThanOrEqual(4.5);
 });

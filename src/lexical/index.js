@@ -3,7 +3,6 @@ import {
   $createParagraphNode,
   $createTextNode,
   $nodesOfType,
-  defineExtension,
 } from 'lexical';
 
 import { $createCalloutNode, CalloutNode } from './CalloutNode.js';
@@ -61,16 +60,6 @@ export const CALLOUT_TRANSFORMER = {
     return `:::callout ${node.getVariant()}\n${content}\n:::`;
   },
 };
-
-/**
- * Official Lexical extension (https://lexical.dev/docs/extensions/defining-extensions): a
- * named object carrying the node, consumable as is by any extension-based host — here
- * through the `extensions` prop of the `TextEditor` component of the sveltia-ui fork.
- */
-export const CALLOUT_EXTENSION = defineExtension({
-  name: 'demo-callout',
-  nodes: [CalloutNode],
-});
 
 /**
  * Demo of the `register` hook of `CMS.registerLexicalNode()` (which the sveltia-cms fork

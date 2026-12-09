@@ -1,25 +1,68 @@
-/* Demo callout block — plain CSS, no design system involved. */
+/* Demo callout block — plain CSS, no design system involved.
+   Colors are CSS variables so the dark theme can override them (Sveltia CMS switches to
+   dark via prefers-color-scheme and sets data-theme="dark" on <html>). */
+:root {
+  --callout-bg: #f6f6f6;
+  --callout-border: #666;
+  --callout-text: inherit;
+  --callout-info-bg: #f5f5fe;
+  --callout-info-border: #6a6af4;
+  --callout-warning-bg: #fef4ef;
+  --callout-warning-border: #e4794a;
+  --callout-tip-bg: #f0f7f2;
+  --callout-tip-border: #18753c;
+}
+
 .callout {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
-  border-left: 4px solid #666;
-  background: #f6f6f6;
+  border-left: 4px solid var(--callout-border);
+  background: var(--callout-bg);
+  color: var(--callout-text);
   border-radius: 0 4px 4px 0;
 }
 
 .callout--info {
-  border-color: #6a6af4;
-  background: #f5f5fe;
+  border-color: var(--callout-info-border);
+  background: var(--callout-info-bg);
 }
 
 .callout--warning {
-  border-color: #e4794a;
-  background: #fef4ef;
+  border-color: var(--callout-warning-border);
+  background: var(--callout-warning-bg);
 }
 
 .callout--tip {
-  border-color: #18753c;
-  background: #f0f7f2;
+  border-color: var(--callout-tip-border);
+  background: var(--callout-tip-bg);
+}
+
+/* Dark theme: dark surfaces + explicit light text, so the callout keeps enough contrast
+   (the editor text is light in dark mode; a light callout background would not). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --callout-bg: #26262b;
+    --callout-border: #8a8a8a;
+    --callout-text: #e6e6e6;
+    --callout-info-bg: #23233d;
+    --callout-info-border: #8f8fff;
+    --callout-warning-bg: #3a2a22;
+    --callout-warning-border: #e8926b;
+    --callout-tip-bg: #1e2f26;
+    --callout-tip-border: #3fa56b;
+  }
+}
+
+:root[data-theme='dark'] {
+  --callout-bg: #26262b;
+  --callout-border: #8a8a8a;
+  --callout-text: #e6e6e6;
+  --callout-info-bg: #23233d;
+  --callout-info-border: #8f8fff;
+  --callout-warning-bg: #3a2a22;
+  --callout-warning-border: #e8926b;
+  --callout-tip-bg: #1e2f26;
+  --callout-tip-border: #3fa56b;
 }
 
 /* Badge updated by the `register` hook (see registerCalloutEditor in src/lexical/index.js). */

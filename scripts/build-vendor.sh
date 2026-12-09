@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Builds the vendored npm packages consumed via "file:vendor/*.tgz":
-#  - vendor/sveltia-ui.tgz  : sveltia-ui fork  (branch SVELTIA_UI_REF)  — used by the
-#    standalone TextEditor page
+# Builds the vendored npm package consumed via "file:vendor/sveltia-cms.tgz":
 #  - vendor/sveltia-cms.tgz : sveltia-cms fork (branch SVELTIA_CMS_REF), built against the
-#    sveltia-ui fork whose freshly built dist/ is overlaid into its node_modules/@sveltia/ui
-#    (a git dependency only ships the files listed in the package.json "files" field, i.e. no
-#    dist/)
+#    sveltia-ui fork (branch SVELTIA_UI_REF) whose freshly built dist/ is overlaid into its
+#    node_modules/@sveltia/ui (a git dependency only ships the files listed in the
+#    package.json "files" field, i.e. no dist/)
 # All paths are absolute (ROOT): a failed `cd` must not shift the rest of the script.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,11 +34,8 @@ cd "$UI_BUILD"
 $PNPM install --frozen-lockfile
 $PNPM build
 
-echo ">> npm pack @sveltia/ui"
 rm -rf "$ROOT/vendor"
 mkdir -p "$ROOT/vendor"
-npm pack --pack-destination "$ROOT/vendor" >/dev/null
-mv "$ROOT"/vendor/sveltia-ui-*.tgz "$ROOT/vendor/sveltia-ui.tgz"
 
 echo ">> clone $CMS_REPO@$CMS_REF"
 mkdir -p "$ROOT/vendor/src"
@@ -64,4 +59,4 @@ cd "$ROOT/vendor/src/sveltia-cms/package"
 npm pack --pack-destination "$ROOT/vendor" >/dev/null
 cd "$ROOT"
 mv "$ROOT"/vendor/sveltia-cms-*.tgz "$ROOT/vendor/sveltia-cms.tgz"
-echo ">> OK: vendor/sveltia-ui.tgz + vendor/sveltia-cms.tgz"
+echo ">> OK: vendor/sveltia-cms.tgz"
