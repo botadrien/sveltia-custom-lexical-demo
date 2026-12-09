@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Live demo of the proposed hooks in the sveltia forks (CMS.registerLexicalNode + TextEditor extensions/onEditorInit) with a custom Lexical node defined in this repo — no DSFR",
+  "description": "Live demo of the proposed hooks in the sveltia forks (CMS.registerEditorComponent (Lexical node) + the TextEditor extensions prop) with a custom Lexical node defined in this repo — no DSFR",
   "scripts": {
     "vendor": "bash scripts/build-vendor.sh",
     "dev": "vite",

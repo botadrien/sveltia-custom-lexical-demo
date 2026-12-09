@@ -10,7 +10,7 @@
  * ```
  *
  * `CMS.registerEditorComponent()` with the `node` + `transformer` options (branch
- * feat/register-lexical-node-on-editor-init of botadrien/sveltia-cms) takes a Lexical node
+ * feat/register-editor-component of botadrien/sveltia-cms) takes a Lexical node
  * class and its Markdown transformer as they are: the node renders itself in the rich text
  * editor (WYSIWYG), appears in the Insert menu of every Markdown/RichText field where it is
  * listed in `editor_components`, and round-trips in Markdown (`:::callout … :::`). The

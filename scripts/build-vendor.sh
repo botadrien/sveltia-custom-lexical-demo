@@ -9,7 +9,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-CMS_REF="${SVELTIA_CMS_REF:-feat/register-lexical-node-on-editor-init}"
+CMS_REF="${SVELTIA_CMS_REF:-feat/register-editor-component}"
 CMS_REPO="${SVELTIA_CMS_REPO:-https://github.com/botadrien/sveltia-cms.git}"
 UI_REF="${SVELTIA_UI_REF:-feat/expose-lexical-editor}"
 UI_REPO="${SVELTIA_UI_REPO:-https://github.com/botadrien/sveltia-ui.git}"

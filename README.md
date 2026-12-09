@@ -9,7 +9,7 @@ repo under [`src/lexical/`](src/lexical/) — no external Lexical package is inv
 | Fork branch                                                       | What it adds                                                                                            | Demoed here                                     |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
 | `botadrien/sveltia-ui#feat/expose-lexical-editor`                 | `extensions` prop on `TextEditor` / `CodeEditor`                                                       | via the CMS: the `register(editor)` hook below  |
-| `botadrien/sveltia-cms#feat/register-lexical-node-on-editor-init` | `CMS.registerEditorComponent({ node, transformer, register })`: register a Lexical node class + transformer as a WYSIWYG editor component | `/admin/`                                       |
+| `botadrien/sveltia-cms#feat/register-editor-component` | `CMS.registerEditorComponent({ node, transformer, register })`: register a Lexical node class + transformer as a WYSIWYG editor component | `/admin/`                                       |
 
 The CMS wraps each node definition in a Lexical extension and passes it through the
 `extensions` prop; the extension's `register` phase delivers the Lexical editor instance to
