@@ -8,7 +8,7 @@ collections:
   - name: pages
     label: Pages
     label_singular: Page
-    folder: content
+    folder: pages
     create: false
     slug: '{{slug}}'
     fields:

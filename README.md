@@ -60,10 +60,13 @@ BASE_URL=https://botadrien.github.io/sveltia-custom-lexical-demo npx playwright 
 
 ## Note on OPFS
 
-Both demos on `botadrien.github.io` share one origin, hence one OPFS `sveltia-cms-test`
-directory: content edited in one demo's admin is visible in the other if the file names
-collide (they don't here — this demo uses `home.md` / `plain.md`). CI runners always start
-with a fresh profile.
+All demos on `botadrien.github.io` share one origin, hence one OPFS `sveltia-cms-test`
+repository — and the CMS only seeds it when it doesn't exist yet. To stay isolated anyway,
+this demo uses its own collection folder (`pages/`, see `public/admin/config.yml`) and
+`admin/seed.js` writes the missing seed files into it before `CMS.init()`, so a browser that
+already ran another demo on this origin shows only this demo's entries (covered by E2E test
+6). Note that clearing the browser *cache* does not clear OPFS — use the CMS's « Erase All
+Data » or the browser's site data settings.
 
 ## Related
 

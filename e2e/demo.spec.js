@@ -166,3 +166,26 @@ test('5. standalone TextEditor: extensions + onEditorInit props of the sveltia-u
   // The live Markdown output (also via onEditorInit) round-trips the callout
   await expect(page.locator('#md-out')).toContainText(':::callout tip');
 });
+
+test('6. regression: an OPFS repository already used by another demo on this origin does not leak its entries', async ({
+  page,
+}) => {
+  // Simulate a browser that already ran the DSFR demo on botadrien.github.io: the OPFS
+  // repository sveltia-cms-test exists and contains its `content/` folder. The CMS seed is
+  // then skipped, so this demo must self-seed its own collection folder (`pages/`).
+  await page.addInitScript(async () => {
+    const root = await navigator.storage.getDirectory();
+    const repo = await root.getDirectoryHandle('sveltia-cms-test', { create: true });
+    const content = await repo.getDirectoryHandle('content', { create: true });
+    const file = await content.getFileHandle('accueil.md', { create: true });
+    const writable = await file.createWritable();
+    await writable.write('---\ntitle: Accueil\n---\n\n:::info DSFR leftover\n');
+    await writable.close();
+  });
+  await signIn(page);
+  // This demo's own entries are listed (self-seeded into pages/)…
+  await expect(page.getByRole('row', { name: /home/i })).toBeVisible();
+  await expect(page.getByRole('row', { name: /plain/i })).toBeVisible();
+  // …and the other demo's entry is not
+  await expect(page.getByRole('row', { name: /accueil/i })).toHaveCount(0);
+});
