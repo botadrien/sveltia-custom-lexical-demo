@@ -71,6 +71,12 @@ test('1. the front page renders the seed callouts (headless Lexical)', async ({ 
   await expect(page.locator('#content aside.callout--info')).toBeVisible();
   await expect(page.locator('#content aside.callout--warning')).toBeVisible();
   await expect(page.locator('#content aside.callout')).toHaveCount(2);
+  // Links to the admin and to the GitHub repository
+  await expect(page.getByRole('link', { name: 'Open Sveltia CMS' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'GitHub repo' })).toHaveAttribute(
+    'href',
+    'https://github.com/botadrien/sveltia-custom-lexical-demo'
+  );
 });
 
 test('2. sign-in test-repo: both seed entries appear in the list', async ({ page }) => {
