@@ -1,0 +1,168 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * E2E of the Sveltia × custom Lexical node demo.
+ *
+ * Goal: validate the proposed hooks of the sveltia forks with a self-contained custom
+ * Lexical node (defined in this repo, src/lexical/):
+ *   sveltia-cms fork — CMS.registerLexicalNode(): Insert menu → WYSIWYG insertion →
+ *   `:::callout` Markdown shortcut → Markdown export → save → OPFS persistence →
+ *   re-import on reload; plus the `register(editor)` hook (callout counter badge), wired
+ *   through the sveltia-ui fork's onEditorInit prop.
+ *   sveltia-ui fork — standalone TextEditor mounted with `extensions` + `onEditorInit`.
+ *
+ * - Test 1: front page renders the seed callouts (headless Lexical, same node).
+ * - Test 2: smoke sign-in test-repo + entry list.
+ * - Test 3: full integration scenario on the « Plain » entry (plain Markdown seed: opening
+ *   the editor runs no custom transformer, so each path is tested in isolation).
+ * - Test 4: standalone TextEditor page (extensions + onEditorInit props).
+ */
+
+const BASE = (process.env.BASE_URL ?? 'http://localhost:4173/sveltia-custom-lexical-demo').replace(
+  /\/?$/,
+  '/'
+);
+// page.goto('/admin/') would resolve against the origin (without the base path):
+// always build the full URL.
+const go = (page, path) => page.goto(BASE + path.replace(/^\//, ''));
+
+// Sign-in test-repo (« Start Demo » button) + close the « Welcome to Sveltia CMS Demo »
+// modal (only present on first launch). Tolerant if the session is already active.
+const signIn = async (page) => {
+  const accountMenu = page.getByRole('button', { name: 'Show Account Menu' });
+  const start = page.getByRole('button', { name: 'Start Demo' });
+  // Session already active (e.g. after a reload): NEVER click « Start Demo » again, it
+  // would reset the test-repo from the seed and wipe the saves. Only click it if the
+  // account menu doesn't appear within a reasonable delay.
+  try {
+    await accountMenu.waitFor({ state: 'visible', timeout: 15_000 });
+  } catch {
+    await start.waitFor({ state: 'visible', timeout: 60_000 });
+    await start.click();
+    await accountMenu.waitFor({ state: 'visible', timeout: 60_000 });
+  }
+  const getStarted = page.getByRole('button', { name: 'Get Started' });
+  if (await getStarted.isVisible().catch(() => false)) await getStarted.click();
+};
+
+// Opens an entry and waits for the Lexical editor to be rendered. After a reload, Sveltia
+// restores the last route: the editor may already be open (no list row visible then) →
+// wait for either.
+const openEntry = async (page, name) => {
+  const editor = page.locator('[data-lexical-editor]').first();
+  const row = page.getByRole('row', { name });
+  await Promise.race([
+    editor.waitFor({ state: 'visible', timeout: 60_000 }),
+    row
+      .waitFor({ state: 'visible', timeout: 60_000 })
+      .then(() => row.click()),
+  ]);
+  await expect(editor).toBeVisible();
+  return editor;
+};
+
+test.beforeEach(async ({ page }) => {
+  await go(page, 'admin/');
+});
+
+test('1. the front page renders the seed callouts (headless Lexical)', async ({ page }) => {
+  await go(page, '');
+  await expect(page.locator('#content aside.callout--info')).toBeVisible();
+  await expect(page.locator('#content aside.callout--warning')).toBeVisible();
+  await expect(page.locator('#content aside.callout')).toHaveCount(2);
+});
+
+test('2. sign-in test-repo: both seed entries appear in the list', async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole('button', { name: 'Show Account Menu' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /home/i })).toBeVisible();
+  await expect(page.getByRole('row', { name: /plain/i })).toBeVisible();
+});
+
+test('3. integration: :::callout shortcut + Insert menu + register hook + export + persistence', async ({
+  page,
+}) => {
+  test.slow(); // sign-in ×2 + editing + save + reload: may exceed the default 120 s
+  await signIn(page);
+  const editor = await openEntry(page, /plain/i);
+
+  // No callout at first (plain Markdown seed)
+  await expect(editor.locator('aside.callout')).toHaveCount(0);
+
+  // Markdown shortcut: type the opening line :::callout warning then Enter
+  // → conversion to a WYSIWYG node (multiline transformer import path).
+  // The caret is at the end of the seed, outside any container.
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(':::callout warning');
+  await page.keyboard.press('Enter');
+  await expect(editor.locator('aside.callout--warning')).toBeVisible();
+
+  // Insertion via the menu: Insert → Callout (caret moved back into a top-level paragraph
+  // so the callout is a sibling block, not nested)
+  await editor.locator(':scope > p').last().click();
+  await page.getByRole('button', { name: 'Insert' }).click();
+  await page.getByRole('menuitem', { name: 'Callout' }).click();
+  await expect(editor.locator('aside.callout')).toHaveCount(2);
+
+  // The `register(editor)` hook (via onEditorInit) keeps the badge up to date
+  await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');
+
+  // Raw mode (« Edit in Markdown »): the exported Markdown contains :::callout…:::
+  await page.getByRole('button', { name: 'Edit in Markdown' }).click();
+  const textarea = page.locator('textarea').first();
+  await expect(textarea).toBeVisible();
+  // textarea: read the value with toHaveValue (not toContainText)
+  await expect(textarea).toHaveValue(/:::callout warning/);
+  await expect(textarea).toHaveValue(/:::callout info/);
+
+  // Save (from raw mode) then reload: the components are re-imported from the Markdown
+  // persisted in the OPFS of the test-repo backend.
+  const saveBtn = page.getByRole('button', { name: 'Save', exact: true });
+  await saveBtn.click();
+  // Wait for the actual end of the save (async OPFS write of the test-repo backend)
+  // before reloading: depending on timing, Sveltia either stays on the editor (Save
+  // button disabled again) or goes back to the entry list.
+  await Promise.race([
+    expect(saveBtn).toBeDisabled({ timeout: 30_000 }),
+    page.getByRole('row', { name: /plain/i }).waitFor({ state: 'visible', timeout: 30_000 }),
+  ]);
+  // ERR_ABORTED can happen if a navigation is in progress at reload time:
+  // domcontentloaded + one retry are enough.
+  await page
+    .reload({ waitUntil: 'domcontentloaded' })
+    .catch(() => page.reload({ waitUntil: 'domcontentloaded' }));
+  await signIn(page);
+  const editor2 = await openEntry(page, /plain/i);
+  await expect(editor2.locator('aside.callout')).toHaveCount(2);
+  await expect(editor2.locator('aside.callout--warning')).toBeVisible();
+});
+
+test('4. the seed « Home » entry imports its callouts into the WYSIWYG editor', async ({ page }) => {
+  await signIn(page);
+  const editor = await openEntry(page, /home/i);
+  await expect(editor.locator('aside.callout--info')).toBeVisible();
+  await expect(editor.locator('aside.callout--warning')).toBeVisible();
+  await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');
+});
+
+test('5. standalone TextEditor: extensions + onEditorInit props of the sveltia-ui fork', async ({
+  page,
+}) => {
+  await go(page, 'standalone.html');
+  const editor = page.locator('[data-lexical-editor]').first();
+  await expect(editor).toBeVisible({ timeout: 60_000 });
+
+  // The :::callout Markdown shortcut works: registered through onEditorInit on the
+  // editor built with extensions={[CALLOUT_EXTENSION]}
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type(':::callout tip');
+  await page.keyboard.press('Enter');
+  await expect(editor.locator('aside.callout--tip')).toBeVisible();
+
+  // The live Markdown output (also via onEditorInit) round-trips the callout
+  await expect(page.locator('#md-out')).toContainText(':::callout tip');
+});

@@ -1,0 +1,36 @@
+/* Demo callout block — plain CSS, no design system involved. */
+.callout {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #666;
+  background: #f6f6f6;
+  border-radius: 0 4px 4px 0;
+}
+
+.callout--info {
+  border-color: #6a6af4;
+  background: #f5f5fe;
+}
+
+.callout--warning {
+  border-color: #e4794a;
+  background: #fef4ef;
+}
+
+.callout--tip {
+  border-color: #18753c;
+  background: #f0f7f2;
+}
+
+/* Badge updated by the `register` hook (see registerCalloutEditor in src/lexical/index.js). */
+.demo-callout-badge {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1000;
+  padding: 0.25rem 0.75rem;
+  border-radius: 1rem;
+  background: #000;
+  color: #fff;
+  font: 12px/1.6 sans-serif;
+}

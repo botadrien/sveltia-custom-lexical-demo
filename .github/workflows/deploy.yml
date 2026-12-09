@@ -1,0 +1,60 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Build vendor (sveltia forks)
+        run: bash scripts/build-vendor.sh
+
+      # npm rewrites GitHub git deps as git+ssh in the lockfile: force https via git
+      # (the Actions runners have no SSH key).
+      - name: Git over HTTPS for GitHub deps
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - name: Install dependencies
+        # npm install without package-lock: the vendored tgz (vendor/*.tgz) are rebuilt on
+        # every run by build-vendor.sh, their integrity changes each build → npm took it
+        # for corruption (ENOENT on retry).
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+
+      - name: Build demo
+        run: npm run build
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: https://botadrien.github.io/sveltia-custom-lexical-demo/
+    steps:
+      - uses: actions/deploy-pages@v4

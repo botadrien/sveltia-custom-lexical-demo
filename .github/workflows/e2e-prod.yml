@@ -1,0 +1,34 @@
+name: E2E against production (GitHub Pages)
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * *' # every day at 6 AM UTC
+
+jobs:
+  e2e-prod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # No need to build the demo: we test the site deployed on GitHub Pages.
+      # Only Playwright (pinned version) is installed in /tmp/e2e, with the config and
+      # specs copied next to it (the config imports @playwright/test, resolvable only
+      # from /tmp/e2e/node_modules).
+      - name: Install Playwright + copy test files
+        run: |
+          mkdir -p /tmp/e2e && cd /tmp/e2e
+          npm init -y
+          npm install @playwright/test@1.65.0
+          npx playwright install --with-deps chromium
+          cp "$GITHUB_WORKSPACE/playwright.config.js" .
+          cp -r "$GITHUB_WORKSPACE/e2e" .
+
+      - name: Run E2E tests against prod
+        env:
+          BASE_URL: https://botadrien.github.io/sveltia-custom-lexical-demo
+        run: cd /tmp/e2e && npx playwright test

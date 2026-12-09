@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The sveltia-cms fork is built from the feat/register-lexical-node-on-editor-init
+      # branch (which depends on the sveltia-ui fork feat/expose-lexical-editor, built and
+      # overlaid by build-vendor.sh) → vendor/sveltia-cms.tgz; the fork lockfile requires
+      # pnpm 12
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Build vendor (sveltia forks)
+        run: bash scripts/build-vendor.sh
+
+      # npm rewrites GitHub git deps as git+ssh in the lockfile: force https via git
+      # (the Actions runners have no SSH key).
+      - name: Git over HTTPS for GitHub deps
+        run: git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - name: Install dependencies
+        # npm install without package-lock: the vendored tgz (vendor/*.tgz) are rebuilt on
+        # every run by build-vendor.sh, their integrity changes each build → npm took it
+        # for corruption (ENOENT on retry).
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+
+      - name: Install Playwright chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build demo
+        run: npm run build
+
+      - name: Run E2E tests (local preview)
+        run: npx playwright test

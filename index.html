@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sveltia CMS × custom Lexical node — demo</title>
+    <style>
+      body {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 2rem 1rem;
+        font-family: sans-serif;
+        line-height: 1.6;
+      }
+      nav a {
+        margin-right: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Sveltia CMS × custom Lexical node</h1>
+      <nav>
+        <a href="%BASE_URL%admin/">Open the editor</a>
+        <a href="%BASE_URL%standalone.html">Standalone TextEditor (sveltia-ui props)</a>
+      </nav>
+    </header>
+    <main>
+      <div id="content">Loading…</div>
+      <p>
+        This page renders the Markdown with <code>@lexical/headless</code> and the very same
+        <code>CalloutNode</code> defined in <code>src/lexical/</code> of this repo — the
+        <code>:::callout … :::</code> syntax edited in
+        <a href="%BASE_URL%admin/">the Sveltia editor</a> round-trips here. If you edited the
+        page in the admin on this browser, the OPFS version is shown.
+      </p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
