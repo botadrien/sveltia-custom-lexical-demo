@@ -24,6 +24,7 @@ import {
   CALLOUT_TRANSFORMER,
   CalloutNode,
   registerCalloutEditor,
+  registerCalloutEnterAfter,
 } from '../src/lexical/index.js';
 
 export function registerCallout(CMS) {
@@ -39,6 +40,15 @@ export function registerCallout(CMS) {
     },
     transformer: CALLOUT_TRANSFORMER,
     createMarkdown: () => ':::callout info\n\nCallout text\n:::',
-    register: registerCalloutEditor,
+    register: (editor) => {
+      // Two things the host can do with the editor instance: tweak the Enter behavior of
+      // the callout, and show the live counter badge
+      const unregisterEnter = registerCalloutEnterAfter(editor);
+      const unregisterBadge = registerCalloutEditor(editor);
+      return () => {
+        unregisterEnter();
+        unregisterBadge();
+      };
+    },
   });
 }

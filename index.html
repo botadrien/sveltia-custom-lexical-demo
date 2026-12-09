@@ -11,8 +11,36 @@
         padding: 2rem 1rem;
         font-family: sans-serif;
         line-height: 1.6;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
       }
-      nav a {
+      main {
+        flex: 1;
+      }
+      /* The rendered entry is the star of the page */
+      .rendered {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 0.25rem 1.5rem 1rem;
+      }
+      .rendered-label {
+        font-size: 0.85rem;
+        color: #666;
+        border-bottom: 1px solid #eee;
+        padding: 0.5rem 0;
+      }
+      .hint {
+        color: #444;
+        font-size: 0.95rem;
+      }
+      footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid #eee;
+        font-size: 0.9rem;
+      }
+      footer a {
         margin-right: 1rem;
       }
     </style>
@@ -20,21 +48,25 @@
   <body>
     <header>
       <h1>Sveltia CMS × custom Lexical node</h1>
-      <nav>
-        <a href="%BASE_URL%admin/">Open Sveltia CMS</a>
-        <a href="https://github.com/botadrien/sveltia-custom-lexical-demo">GitHub repo</a>
-      </nav>
     </header>
     <main>
-      <div id="content">Loading…</div>
-      <p>
+      <section class="rendered" aria-label="Entry rendered from the CMS content">
+        <p class="rendered-label">
+          The panel below is <code>pages/home.md</code> rendered from its Markdown — the OPFS
+          version if you edited it in the CMS on this browser, the seed otherwise.
+        </p>
+        <div id="content">Loading…</div>
+      </section>
+      <p class="hint">
         This page renders the Markdown with <code>@lexical/headless</code> and the very same
         <code>CalloutNode</code> defined in <code>src/lexical/</code> of this repo — the
-        <code>:::callout … :::</code> syntax edited in
-        <a href="%BASE_URL%admin/">the Sveltia editor</a> round-trips here. If you edited the
-        page in the admin on this browser, the OPFS version is shown.
+        <code>:::callout … :::</code> syntax edited in the Sveltia editor round-trips here.
       </p>
     </main>
+    <footer>
+      <a href="%BASE_URL%admin/">Open Sveltia CMS</a>
+      <a href="https://github.com/botadrien/sveltia-custom-lexical-demo">GitHub repo</a>
+    </footer>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

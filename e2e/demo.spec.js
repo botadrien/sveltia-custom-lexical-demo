@@ -17,6 +17,8 @@ import { expect, test } from '@playwright/test';
  * - Test 5: regression — an OPFS repository already used by another demo on this origin
  *   must not leak its entries.
  * - Test 6: dark mode — the callout text keeps a WCAG AA contrast ratio in the editor.
+ * - Test 7: Enter at the very end of a callout inserts the new paragraph AFTER the callout
+ *   (between two callouts), and the Markdown export keeps it outside the ::: block.
  */
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:4173/sveltia-custom-lexical-demo').replace(
@@ -71,9 +73,10 @@ test('1. the front page renders the seed callouts (headless Lexical)', async ({ 
   await expect(page.locator('#content aside.callout--info')).toBeVisible();
   await expect(page.locator('#content aside.callout--warning')).toBeVisible();
   await expect(page.locator('#content aside.callout')).toHaveCount(2);
-  // Links to the admin and to the GitHub repository
-  await expect(page.getByRole('link', { name: 'Open Sveltia CMS' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'GitHub repo' })).toHaveAttribute(
+  // Links to the admin and to the GitHub repository live in the footer
+  const footer = page.locator('footer');
+  await expect(footer.getByRole('link', { name: 'Open Sveltia CMS' })).toBeVisible();
+  await expect(footer.getByRole('link', { name: 'GitHub repo' })).toHaveAttribute(
     'href',
     'https://github.com/botadrien/sveltia-custom-lexical-demo'
   );
@@ -179,6 +182,56 @@ test('5. regression: an OPFS repository already used by another demo on this ori
   await expect(page.getByRole('row', { name: /plain/i })).toBeVisible();
   // …and the other demo's entry is not
   await expect(page.getByRole('row', { name: /accueil/i })).toHaveCount(0);
+});
+
+test('7. Enter at the end of a callout inserts a paragraph after it, between two callouts', async ({
+  page,
+}) => {
+  await signIn(page);
+  const editor = await openEntry(page, /home/i);
+  const firstCallout = editor.locator('aside.callout--info').first();
+  await expect(firstCallout).toBeVisible();
+
+  // Caret at the very end of the callout's content: click into its last paragraph to
+  // focus the editor, then set the DOM selection to the end of its last text node
+  // (the text wraps over several lines, so End alone would only reach the line end)
+  const lastP = firstCallout.locator('p').last();
+  await lastP.click();
+  await page.evaluate(() => {
+    const callout = document.querySelector('[data-lexical-editor] aside.callout--info');
+    const walker = document.createTreeWalker(callout, NodeFilter.SHOW_TEXT);
+    let last;
+    while (walker.nextNode()) last = walker.currentNode;
+    const range = document.createRange();
+    range.setStart(last, last.textContent.length);
+    range.collapse(true);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await page.waitForTimeout(100); // let Lexical pick up the selectionchange
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('between the callouts');
+
+  // The new paragraph is a top-level sibling of the callouts, NOT inside a callout…
+  const between = editor.locator(':scope > p', { hasText: 'between the callouts' });
+  await expect(between).toBeVisible();
+  await expect(
+    editor.locator('aside.callout p', { hasText: 'between the callouts' })
+  ).toHaveCount(0);
+  // …and it sits exactly between the two seed callouts
+  const orderOk = await between.evaluate((el) => {
+    const prev = el.previousElementSibling;
+    const next = el.nextElementSibling;
+    return prev?.matches('aside.callout--info') === true && next?.matches('aside.callout--warning') === true;
+  });
+  expect(orderOk).toBe(true);
+  // The register hook still works: the badge counts the 2 seed callouts
+  await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');
+
+  // Markdown export: the paragraph is outside the ::: block
+  await page.getByRole('button', { name: 'Edit in Markdown' }).click();
+  await expect(page.locator('textarea').first()).toHaveValue(/:::\n\nbetween the callouts/);
 });
 
 test('6. dark mode: the callout text keeps enough contrast in the editor', async ({ page }) => {

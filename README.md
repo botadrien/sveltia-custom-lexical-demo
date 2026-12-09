@@ -17,24 +17,35 @@ for consumers mounting `TextEditor` directly.
 
 ## Pages
 
-- `/` — front page rendering the Markdown content **headlessly with the same
-  `CalloutNode`** (`@lexical/headless`), so the `:::callout … :::` syntax edited in the
-  CMS round-trips to HTML with zero extra code.
+- `/` — front page whose main panel renders the Markdown content **headlessly with the same
+  `CalloutNode`** (`@lexical/headless`, see `src/lexical/render.js`), so the
+  `:::callout … :::` syntax edited in the CMS round-trips to HTML with zero extra code.
+  The admin/GitHub links live in the footer. `src/main.js` only picks the content (OPFS if
+  edited, seed otherwise) and injects the rendered HTML.
 - `/admin/` — Sveltia CMS (test-repo backend, OPFS persistence). The callout is a native
   WYSIWYG Lexical node: Insert menu → « Callout », or type `:::callout info` + Enter. The
-  `register(editor)` hook shows a live counter badge (proof the host received the editor
-  instance through `onEditorInit`).
+  `register(editor)` hook does two things with the editor instance (proof it received it
+  through `onEditorInit`): a live counter badge, and an Enter behavior — pressing Enter at
+  the very end of a callout inserts the new paragraph *after* the callout, so paragraphs
+  can be interleaved between two callouts (E2E test 7).
 
 ## The custom node
 
-`src/lexical/CalloutNode.js` — an `ElementNode` rendered as `<aside class="callout
-callout--info|warning|tip">` in the editor, stored in Markdown as:
+`src/lexical/` — everything Lexical lives here, the repo is self-contained:
 
-```markdown
-:::callout warning
-Content
-:::
-```
+- `CalloutNode.js` — the `ElementNode`, rendered as `<aside class="callout
+  callout--info|warning|tip">` in the editor, stored in Markdown as:
+
+  ```markdown
+  :::callout warning
+  Content
+  :::
+  ```
+
+- `index.js` — the Markdown transformer (`CALLOUT_TRANSFORMER`) and the two
+  `register(editor)` behaviors (`registerCalloutEditor` badge, `registerCalloutEnterAfter`).
+- `render.js` — Markdown → HTML via `@lexical/headless`, used by the front page.
+- `style.css` — callout styles, with a dark theme (WCAG AA contrast, E2E test 6).
 
 ## How it's built
 
