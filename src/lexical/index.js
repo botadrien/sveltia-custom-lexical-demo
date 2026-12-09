@@ -112,8 +112,8 @@ export function registerCalloutEnterAfter(editor) {
 }
 
 /**
- * Demo of the `register` hook of `CMS.registerLexicalNode()` (which the sveltia-cms fork
- * wires to the `onEditorInit` prop of `TextEditor`): receives the Lexical editor instance
+ * Demo of the `register` hook of `CMS.registerEditorComponent()` (which the sveltia-cms fork
+ * wires to the `extensions` prop of `TextEditor`): receives the Lexical editor instance
  * and keeps a small badge up to date with the number of callouts in the document.
  * @param {import('lexical').LexicalEditor} editor Lexical editor instance.
  * @returns {() => void} Cleanup function, called when the editor is disposed.

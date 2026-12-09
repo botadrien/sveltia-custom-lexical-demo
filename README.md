@@ -8,12 +8,13 @@ repo under [`src/lexical/`](src/lexical/) — no external Lexical package is inv
 
 | Fork branch                                                       | What it adds                                                                                            | Demoed here                                     |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `botadrien/sveltia-ui#feat/expose-lexical-editor`                 | `extensions` and `onEditorInit` props on `TextEditor` / `CodeEditor`                                    | via the CMS: the `register(editor)` hook below  |
-| `botadrien/sveltia-cms#feat/register-lexical-node-on-editor-init` | `CMS.registerLexicalNode()` API: register a Lexical node class + transformer as a WYSIWYG editor component | `/admin/`                                       |
+| `botadrien/sveltia-ui#feat/expose-lexical-editor`                 | `extensions` prop on `TextEditor` / `CodeEditor`                                                       | via the CMS: the `register(editor)` hook below  |
+| `botadrien/sveltia-cms#feat/register-lexical-node-on-editor-init` | `CMS.registerEditorComponent({ node, transformer, register })`: register a Lexical node class + transformer as a WYSIWYG editor component | `/admin/`                                       |
 
-The `onEditorInit` prop is what delivers the Lexical editor instance to the
-`register(editor)` hook of `CMS.registerLexicalNode()`; the `extensions` prop is available
-for consumers mounting `TextEditor` directly.
+The CMS wraps each node definition in a Lexical extension and passes it through the
+`extensions` prop; the extension's `register` phase delivers the Lexical editor instance to
+the node's `register(editor)` hook — before the initial content is set, so transforms apply
+to imported Markdown too.
 
 ## Pages
 
@@ -25,7 +26,7 @@ for consumers mounting `TextEditor` directly.
 - `/admin/` — Sveltia CMS (test-repo backend, OPFS persistence). The callout is a native
   WYSIWYG Lexical node: Insert menu → « Callout », or type `:::callout info` + Enter. The
   `register(editor)` hook does two things with the editor instance (proof it received it
-  through `onEditorInit`): a live counter badge, and an Enter behavior — pressing Enter at
+  through the `extensions` prop): a live counter badge, and an Enter behavior — pressing Enter at
   the very end of a callout inserts the new paragraph *after* the callout, so paragraphs
   can be interleaved between two callouts (E2E test 7).
 

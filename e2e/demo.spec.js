@@ -5,10 +5,10 @@ import { expect, test } from '@playwright/test';
  *
  * Goal: validate the proposed hooks of the sveltia forks with a self-contained custom
  * Lexical node (defined in this repo, src/lexical/):
- *   sveltia-cms fork — CMS.registerLexicalNode(): Insert menu → WYSIWYG insertion →
- *   `:::callout` Markdown shortcut → Markdown export → save → OPFS persistence →
- *   re-import on reload; plus the `register(editor)` hook (callout counter badge), wired
- *   through the sveltia-ui fork's onEditorInit prop.
+ *   sveltia-cms fork — CMS.registerEditorComponent({ node, transformer, register }): Insert
+ *   menu → WYSIWYG insertion → `:::callout` Markdown shortcut → Markdown export → save →
+ *   OPFS persistence → re-import on reload; plus the `register(editor)` hook (callout
+ *   counter badge), wired through the sveltia-ui fork's `extensions` prop.
  * - Test 1: front page renders the seed callouts (headless Lexical, same node).
  * - Test 2: smoke sign-in test-repo + entry list.
  * - Test 3: full integration scenario on the « Plain » entry (plain Markdown seed: opening
@@ -116,7 +116,7 @@ test('3. integration: :::callout shortcut + Insert menu + register hook + export
   await page.getByRole('menuitem', { name: 'Callout' }).click();
   await expect(editor.locator('aside.callout')).toHaveCount(2);
 
-  // The `register(editor)` hook (via onEditorInit) keeps the badge up to date
+  // The `register(editor)` hook (via the extensions prop) keeps the badge up to date
   await expect(page.locator('.demo-callout-badge')).toHaveText('2 callouts in this document');
 
   // Raw mode (« Edit in Markdown »): the exported Markdown contains :::callout…:::

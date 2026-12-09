@@ -9,13 +9,14 @@
  * CMS.init();
  * ```
  *
- * `CMS.registerLexicalNode()` (branch feat/register-lexical-node-on-editor-init of
- * botadrien/sveltia-cms) takes a Lexical node class and its Markdown transformer as they
- * are: the node renders itself in the rich text editor (WYSIWYG), appears in the Insert
- * menu of every Markdown/RichText field where it is listed in `editor_components`, and
- * round-trips in Markdown (`:::callout … :::`). The `register` hook receives the Lexical
- * editor instance of each field (through the `onEditorInit` prop of the
- * botadrien/sveltia-ui fork).
+ * `CMS.registerEditorComponent()` with the `node` + `transformer` options (branch
+ * feat/register-lexical-node-on-editor-init of botadrien/sveltia-cms) takes a Lexical node
+ * class and its Markdown transformer as they are: the node renders itself in the rich text
+ * editor (WYSIWYG), appears in the Insert menu of every Markdown/RichText field where it is
+ * listed in `editor_components`, and round-trips in Markdown (`:::callout … :::`). The
+ * `register` hook receives the Lexical editor instance of each field, in the `register` phase
+ * of a Lexical extension the CMS builds for the node and passes through the `extensions` prop
+ * of the botadrien/sveltia-ui fork.
  */
 import { $createParagraphNode } from 'lexical';
 
@@ -28,7 +29,7 @@ import {
 } from '../src/lexical/index.js';
 
 export function registerCallout(CMS) {
-  CMS.registerLexicalNode({
+  CMS.registerEditorComponent({
     id: 'callout',
     label: 'Callout',
     icon: 'info',
